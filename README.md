@@ -78,21 +78,6 @@ The main composable. Call it in `<script setup>` or inside `setup()`.
 | `source` | `Ref<'gps' \| 'ip' \| null>` | How the location was detected |
 | `refresh` | `() => void` | Re-trigger the location lookup |
 
-### `reverseGeocode(coords?, language?)`
-
-Standalone async function — no Vue dependency needed. Great for one-off lookups or use outside components.
-
-```ts
-import { reverseGeocode } from '@bigdatacloudapi/vue-reverse-geocode-client';
-
-// With coordinates
-const location = await reverseGeocode({ latitude: -34.9285, longitude: 138.6007 });
-console.log(location.city); // "Adelaide"
-
-// IP-based fallback (no coordinates)
-const ipLocation = await reverseGeocode();
-console.log(ipLocation.countryName);
-```
 
 #### Parameters
 

@@ -62,7 +62,7 @@ export interface UseGeoLocationReturn {
  * @param language  Optional locality language code.
  * @returns LocationData from the BigDataCloud API.
  */
-export async function reverseGeocode(
+async function reverseGeocode(
   coords?: { latitude: number; longitude: number },
   language?: string,
 ): Promise<LocationData> {
