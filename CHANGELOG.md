@@ -16,9 +16,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Removed `reverseGeocode()` function from exports (was not exported, documented only) to enforce fair-use policy
 - Enhanced error messages to include API error descriptions when available
+- CI workflow now tests on Node 20.x and 22.x only (Vitest requires Node 20+)
 
 ### Added
 - LICENSE file (MIT)
+- Privacy section in README explaining BigDataCloud's data handling policy
 - Comprehensive test suite with recorded fixtures
 - CI workflow for automated testing on push and pull requests
 - Release workflow with npm trusted publishing (OIDC)
