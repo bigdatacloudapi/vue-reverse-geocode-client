@@ -5,20 +5,14 @@
 [![npm](https://img.shields.io/npm/v/@bigdatacloudapi/vue-reverse-geocode-client)](https://www.npmjs.com/package/@bigdatacloudapi/vue-reverse-geocode-client)
 [![license](https://img.shields.io/npm/l/@bigdatacloudapi/vue-reverse-geocode-client)](https://github.com/bigdatacloudapi/vue-reverse-geocode-client/blob/main/LICENSE)
 
+**Client-side only.** They resolve the current device's real-time GPS location only. For server-side geocoding or working with existing coordinates, use the [BigDataCloud Reverse Geocoding API](https://www.bigdatacloud.com/docs/reverse-geocoding/reverse-geocode-to-city-api) with an API key and [SDKs](https://www.bigdatacloud.com/docs/sdks).
+
 ---
 
 ## Install
 
 ```bash
 npm install @bigdatacloudapi/vue-reverse-geocode-client
-```
-
-```bash
-yarn add @bigdatacloudapi/vue-reverse-geocode-client
-```
-
-```bash
-pnpm add @bigdatacloudapi/vue-reverse-geocode-client
 ```
 
 ## Quick Start
@@ -46,9 +40,9 @@ That's it. No API key, no configuration, no backend required.
 
 ## How It Works
 
-1. **GPS first** — requests the browser's Geolocation API (`enableHighAccuracy: true`)
+1. **GPS first** — requests the browser's Geolocation API (`enableHighAccuracy: true`, `maximumAge: 0`)
 2. **IP fallback** — if the user denies GPS or it's unavailable, the API automatically geolocates by IP address
-3. **Reverse geocode** — coordinates (or IP) are resolved to a full locality via [BigDataCloud's free API](https://www.bigdatacloud.com/free-api/free-reverse-geocode-to-city-api)
+3. **Reverse geocode** — coordinates (or IP) are resolved to a full locality via [BigDataCloud's free API](https://www.bigdatacloud.com/docs/api/free-reverse-geocode-to-city-api)
 
 No server-side proxy needed — the API is called directly from the browser.
 
@@ -64,7 +58,7 @@ The main composable. Call it in `<script setup>` or inside `setup()`.
 
 | Option | Type | Default | Description |
 |---|---|---|---|
-| `language` | `string` | Browser language | Locality language code (e.g. `'en'`, `'de'`, `'zh'`) |
+| `language` | `string` | `'en'` | Locality language code (e.g. `'en'`, `'de'`, `'zh'`) |
 | `manual` | `boolean` | `false` | If `true`, don't fetch on mount — call `refresh()` manually |
 | `timeout` | `number` | `10000` | GPS timeout in milliseconds |
 
@@ -78,14 +72,6 @@ The main composable. Call it in `<script setup>` or inside `setup()`.
 | `source` | `Ref<'gps' \| 'ip' \| null>` | How the location was detected |
 | `refresh` | `() => void` | Re-trigger the location lookup |
 
-
-#### Parameters
-
-| Parameter | Type | Description |
-|---|---|---|
-| `coords` | `{ latitude: number, longitude: number }` | Optional. Omit for IP-based geolocation. |
-| `language` | `string` | Optional locality language code. |
-
 ### `LocationData`
 
 ```ts
@@ -93,6 +79,7 @@ interface LocationData {
   latitude: number;
   longitude: number;
   lookupSource: string;
+  localityLanguageRequested?: string;
   continent: string;
   continentCode: string;
   countryName: string;
@@ -101,12 +88,14 @@ interface LocationData {
   principalSubdivisionCode: string;
   city: string;
   locality: string;
-  postcode: string;
-  plusCode: string;
+  postcode?: string;
+  plusCode?: string;
   localityInfo: {
     administrative: LocalityInfoEntry[];
     informative: LocalityInfoEntry[];
   };
+  fips?: string;
+  csdCode?: string;
 }
 ```
 
@@ -169,56 +158,66 @@ const { data, loading, error, source } = useGeoLocation();
 
 > **Note:** Since this composable uses `navigator.geolocation`, it only runs client-side. During SSR, `data` will be `null` and `loading` will be `false` until the component hydrates in the browser.
 
-### Using the standalone function
+---
 
-```ts
-// In a Pinia store, utility, or anywhere
-import { reverseGeocode } from '@bigdatacloudapi/vue-reverse-geocode-client';
+## Error Handling
 
-export async function getLocationLabel(): Promise<string> {
-  const loc = await reverseGeocode();
-  return `${loc.city}, ${loc.countryName}`;
-}
+Always handle potential errors:
+
+```vue
+<script setup>
+import { useGeoLocation } from '@bigdatacloudapi/vue-reverse-geocode-client';
+
+const { data, loading, error, refresh } = useGeoLocation();
+</script>
+
+<template>
+  <div>
+    <p v-if="loading">Detecting location...</p>
+    <p v-else-if="error" class="error">
+      Error: {{ error }}
+      <button @click="refresh">Try again</button>
+    </p>
+    <div v-else-if="data">
+      <h1>{{ data.city }}, {{ data.countryName }}</h1>
+    </div>
+  </div>
+</template>
 ```
+
+**HTTP 402 errors** indicate a fair-use policy violation (e.g., automated requests, cached coordinates).
 
 ---
 
-## Why BigDataCloud?
+## Privacy
 
-- **Free** — no API key, no sign-up, no credit card
-- **Fast** — global CDN, sub-100ms responses
-- **Accurate** — powered by BigDataCloud's proprietary geocoding database
-- **Privacy-friendly** — no cookies, no tracking, no personal data stored
+Requests to this free endpoint carry no API key, so BigDataCloud cannot link them to any app, website or person. BigDataCloud does not log requests in full; it keeps only limited samples of request data for service monitoring and abuse prevention. See the [BigDataCloud Privacy and Cookie Policy](https://www.bigdatacloud.com/privacy-and-cookie-policy).
+
+The library itself does not log or store coordinates on the device.
 
 ---
 
 ## Fair Use Policy
 
-This library uses BigDataCloud's free client-side reverse geocoding API (`api.bigdatacloud.net`), governed by the [Fair Use Policy](https://www.bigdatacloud.com/docs/article/fair-use-policy-for-free-client-side-reverse-geocoding-api).
+They resolve the current device's real-time GPS location only. See the [Fair Use Policy for Free Client-Side APIs](https://www.bigdatacloud.com/docs/article/fair-use-policy-for-free-client-side-reverse-geocoding-api).
 
-**This API is for resolving the current, real-time location of the calling device only.**
+This library is for client-side use only. Key rules:
 
-Key rules:
-- **Client-side only** — requests must originate directly from the device being located, not from a server or automated script
-- **Real-time coordinates only** — only live GPS/WiFi coordinates obtained at the moment of the call are permitted. Pre-stored, cached, or externally-sourced coordinates are strictly **not allowed**
-- **User consent required** — coordinates must be obtained via platform geolocation APIs with the user's explicit permission
+- **Real-time coordinates only** — only fresh GPS/Wi-Fi coordinates obtained at the moment of the call (`maximumAge: 0`). Do not cache or persist coordinates.
+- **Current device only** — requests must originate from the device being located, not from a server or automated script.
+- **User consent required** — obtain coordinates via platform geolocation APIs with the user's permission. If permission is denied or unavailable, the API automatically falls back to IP geolocation.
 
-Violations result in a **402 error and your IP address being banned**.
+Violations may result in **HTTP 402 errors and temporary IP bans** that can be reviewed.
 
-If you need to geocode coordinates you already have, or need server-side geocoding, use the [Reverse Geocoding API](https://www.bigdatacloud.com/docs/reverse-geocoding) with a free API key instead — it includes 50,000 free queries per month.
+For server-side geocoding or working with existing coordinates, use the [BigDataCloud Reverse Geocoding API](https://www.bigdatacloud.com/docs/reverse-geocoding/reverse-geocode-to-city-api) with an API key (includes 50,000 free queries per month) and [SDKs](https://www.bigdatacloud.com/docs/sdks).
 
 ---
 
-## Need More?
+## Related
 
-BigDataCloud offers a full suite of geolocation and data APIs:
-
-- 🌐 **[IP Geolocation API](https://www.bigdatacloud.com/ip-geolocation)** — detailed IP-to-location with confidence scores
-- 🗺️ **[Server-side Reverse Geocoding](https://www.bigdatacloud.com/reverse-geocoding)** — high-volume, authenticated API
-- 📦 **[@bigdatacloudapi/react-reverse-geocode-client](https://www.npmjs.com/package/@bigdatacloudapi/react-reverse-geocode-client)** — React version of this package
-- 🔧 **[@bigdatacloudapi/mcp-server](https://www.npmjs.com/package/@bigdatacloudapi/mcp-server)** — MCP server for AI agents
-
-Visit [bigdatacloud.com](https://www.bigdatacloud.com) for the full API catalog.
+- **[BigDataCloud APIs](https://www.bigdatacloud.com)** — IP geolocation, server-side reverse geocoding, and more
+- **[SDKs](https://www.bigdatacloud.com/docs/sdks)** — server-side SDKs for multiple languages
+- **[@bigdatacloudapi/react-reverse-geocode-client](https://www.npmjs.com/package/@bigdatacloudapi/react-reverse-geocode-client)** — React version of this package
 
 ---
 
