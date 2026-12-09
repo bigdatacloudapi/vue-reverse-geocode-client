@@ -40,7 +40,7 @@ export interface LocationData {
 }
 
 export interface UseGeoLocationOptions {
-  /** Language for locality names (e.g. 'en', 'de', 'zh'). Default: browser language. */
+  /** Language for locality names (e.g. 'en', 'de', 'zh'). Default: 'en'. */
   language?: string;
   /** If true, don't fetch on mount — call refresh() manually. */
   manual?: boolean;
@@ -65,6 +65,7 @@ export interface UseGeoLocationReturn {
 async function reverseGeocode(
   coords?: { latitude: number; longitude: number },
   language?: string,
+  signal?: AbortSignal,
 ): Promise<LocationData> {
   const params = new URLSearchParams();
 
@@ -78,11 +79,11 @@ async function reverseGeocode(
   }
 
   const url = `${API_URL}?${params.toString()}`;
-  const res = await fetch(url);
+  const res = await fetch(url, { signal });
 
   if (!res.ok) {
     if (res.status === 402) {
-      throw new Error('API access blocked: Fair-use policy violation detected. This library must only resolve the device\'s real-time GPS location. See https://www.bigdatacloud.com/docs/article/fair-use-policy-for-free-client-side-apis');
+      throw new Error('API access blocked: Fair-use policy violation detected. This library must only resolve the device\'s real-time GPS location. See https://www.bigdatacloud.com/docs/article/fair-use-policy-for-free-client-side-reverse-geocoding-api');
     }
     
     let errorMsg = `Reverse geocode request failed: ${res.status} ${res.statusText}`;
@@ -109,7 +110,7 @@ async function reverseGeocode(
  * IP-based geolocation — no API key needed.
  */
 export function useGeoLocation(options: UseGeoLocationOptions = {}): UseGeoLocationReturn {
-  const { language, manual = false, timeout = 10000 } = options;
+  const { language = 'en', manual = false, timeout = 10000 } = options;
 
   const data = ref<LocationData | null>(null) as Ref<LocationData | null>;
   const loading = ref<boolean>(false);
@@ -126,7 +127,7 @@ export function useGeoLocation(options: UseGeoLocationOptions = {}): UseGeoLocat
     error.value = null;
 
     try {
-      const result = await reverseGeocode(coords, language);
+      const result = await reverseGeocode(coords, language, abortController?.signal);
       if (!isActive) return;
       
       data.value = result;
@@ -148,7 +149,6 @@ export function useGeoLocation(options: UseGeoLocationOptions = {}): UseGeoLocat
         return;
       }
 
-      abortController = new AbortController();
       let resolved = false;
 
       const handleSuccess = (position: GeolocationPosition) => {
@@ -167,11 +167,13 @@ export function useGeoLocation(options: UseGeoLocationOptions = {}): UseGeoLocat
         maximumAge: 0,
       });
 
-      abortController.signal.addEventListener('abort', () => {
-        if (!resolved) {
-          reject(new Error('Geolocation request aborted'));
-        }
-      });
+      if (abortController) {
+        abortController.signal.addEventListener('abort', () => {
+          if (!resolved) {
+            reject(new Error('Geolocation request aborted'));
+          }
+        });
+      }
     });
   }
 
@@ -180,6 +182,12 @@ export function useGeoLocation(options: UseGeoLocationOptions = {}): UseGeoLocat
     
     loading.value = true;
     error.value = null;
+
+    // Create a new AbortController for this request
+    if (abortController) {
+      abortController.abort();
+    }
+    abortController = new AbortController();
 
     try {
       const position = await tryGps();

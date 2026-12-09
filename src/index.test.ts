@@ -144,7 +144,8 @@ describe('useGeoLocation', () => {
 
     await vi.waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(
-        expect.stringContaining('latitude=-34.9285&longitude=138.6007')
+        expect.stringContaining('latitude=-34.9285&longitude=138.6007&localityLanguage=en'),
+        expect.objectContaining({ signal: expect.any(AbortSignal) })
       );
     });
   });
@@ -393,7 +394,8 @@ describe('useGeoLocation', () => {
 
     await vi.waitFor(() => {
       expect(fetchMock).toHaveBeenCalledWith(
-        expect.stringContaining('localityLanguage=de')
+        expect.stringContaining('localityLanguage=de'),
+        expect.objectContaining({ signal: expect.any(AbortSignal) })
       );
     });
   });

@@ -5,7 +5,7 @@
 [![npm](https://img.shields.io/npm/v/@bigdatacloudapi/vue-reverse-geocode-client)](https://www.npmjs.com/package/@bigdatacloudapi/vue-reverse-geocode-client)
 [![license](https://img.shields.io/npm/l/@bigdatacloudapi/vue-reverse-geocode-client)](https://github.com/bigdatacloudapi/vue-reverse-geocode-client/blob/main/LICENSE)
 
-**Client-side only.** They resolve the current device's real-time GPS location only. For server-side geocoding or working with existing coordinates, use the [BigDataCloud Geocoding API](https://www.bigdatacloud.com/docs/api/free-reverse-geocode-to-city-api) with an API key.
+**Client-side only.** They resolve the current device's real-time GPS location only. For server-side geocoding or working with existing coordinates, use the [BigDataCloud Reverse Geocoding API](https://www.bigdatacloud.com/docs/reverse-geocoding/reverse-geocode-to-city-api) with an API key and [SDKs](https://www.bigdatacloud.com/docs/sdks).
 
 ---
 
@@ -58,7 +58,7 @@ The main composable. Call it in `<script setup>` or inside `setup()`.
 
 | Option | Type | Default | Description |
 |---|---|---|---|
-| `language` | `string` | Browser language | Locality language code (e.g. `'en'`, `'de'`, `'zh'`) |
+| `language` | `string` | `'en'` | Locality language code (e.g. `'en'`, `'de'`, `'zh'`) |
 | `manual` | `boolean` | `false` | If `true`, don't fetch on mount — call `refresh()` manually |
 | `timeout` | `number` | `10000` | GPS timeout in milliseconds |
 
@@ -199,7 +199,7 @@ The library itself does not log or store coordinates on the device.
 
 ## Fair Use Policy
 
-They resolve the current device's real-time GPS location only. See the [Fair Use Policy for Free Client-Side APIs](https://www.bigdatacloud.com/docs/article/fair-use-policy-for-free-client-side-apis).
+They resolve the current device's real-time GPS location only. See the [Fair Use Policy for Free Client-Side APIs](https://www.bigdatacloud.com/docs/article/fair-use-policy-for-free-client-side-reverse-geocoding-api).
 
 This library is for client-side use only. Key rules:
 
@@ -207,9 +207,9 @@ This library is for client-side use only. Key rules:
 - **Current device only** — requests must originate from the device being located, not from a server or automated script.
 - **User consent required** — obtain coordinates via platform geolocation APIs with the user's permission. If permission is denied or unavailable, the API automatically falls back to IP geolocation.
 
-Violations result in **HTTP 402 errors and IP bans**.
+Violations may result in **HTTP 402 errors and temporary IP bans** that can be reviewed.
 
-For server-side geocoding or working with existing coordinates, use the keyed [BigDataCloud Geocoding API](https://www.bigdatacloud.com/docs/api/free-reverse-geocode-to-city-api) and [SDKs](https://www.bigdatacloud.com/docs/sdks).
+For server-side geocoding or working with existing coordinates, use the [BigDataCloud Reverse Geocoding API](https://www.bigdatacloud.com/docs/reverse-geocoding/reverse-geocode-to-city-api) with an API key (includes 50,000 free queries per month) and [SDKs](https://www.bigdatacloud.com/docs/sdks).
 
 ---
 
