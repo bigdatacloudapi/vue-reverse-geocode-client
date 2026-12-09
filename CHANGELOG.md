@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.1.0] - 2026-12-09 (Unreleased)
+## [1.1.0] - 2026-12-09
 
 ### Breaking Changes
 - **TypeScript types changed**: Made optional API fields properly optional in `LocationData` and `LocalityInfoEntry` interfaces (`postcode`, `plusCode`, `localityLanguageRequested`, `fips`, `csdCode`, `adminLevel`, `isoName`, `isoCode`)
@@ -35,9 +35,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CHANGELOG.md
 
 ## [1.0.1] - 2026-03-22
-
-### Changed
-- Minor updates and improvements
 
 ## [1.0.0] - 2026-03-18
 
