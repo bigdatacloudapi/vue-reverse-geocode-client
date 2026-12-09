@@ -1,6 +1,6 @@
 {
   "name": "@bigdatacloudapi/vue-reverse-geocode-client",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Vue composable for free reverse geocoding — get city, country, and locality from GPS coordinates with automatic IP geolocation fallback. No API key needed.",
   "type": "module",
   "main": "dist/index.js",
@@ -10,7 +10,12 @@
     "README.md"
   ],
   "scripts": {
-    "build": "tsc"
+    "build": "tsc",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "test:ui": "vitest --ui",
+    "lint": "tsc --noEmit",
+    "prepublishOnly": "npm run lint && npm run build && npm test"
   },
   "keywords": [
     "vue",
@@ -32,8 +37,14 @@
     "vue": ">=3.0.0"
   },
   "devDependencies": {
+    "@testing-library/vue": "^8.1.0",
     "@types/node": "^22.0.0",
+    "@vitest/ui": "^5.1.2",
+    "@vue/test-utils": "^2.6.0",
+    "happy-dom": "^21.0.4",
+    "jsdom": "^31.0.1",
     "typescript": "^5.7.0",
+    "vitest": "^5.1.2",
     "vue": "^3.5.0"
   }
 }

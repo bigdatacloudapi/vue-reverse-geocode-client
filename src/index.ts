@@ -1,4 +1,4 @@
-import { ref, onMounted } from 'vue';
+import { ref, onMounted, onUnmounted } from 'vue';
 import type { Ref } from 'vue';
 
 const API_URL = 'https://api.bigdatacloud.net/data/reverse-geocode-client';
@@ -7,11 +7,11 @@ const API_URL = 'https://api.bigdatacloud.net/data/reverse-geocode-client';
 
 export interface LocalityInfoEntry {
   order: number;
-  adminLevel: number;
+  adminLevel?: number;
   name: string;
   description: string;
-  isoName: string;
-  isoCode: string;
+  isoName?: string;
+  isoCode?: string;
   wikidataId: string;
   geonameId: number;
 }
@@ -20,6 +20,7 @@ export interface LocationData {
   latitude: number;
   longitude: number;
   lookupSource: string;
+  localityLanguageRequested?: string;
   continent: string;
   continentCode: string;
   countryName: string;
@@ -28,12 +29,14 @@ export interface LocationData {
   principalSubdivisionCode: string;
   city: string;
   locality: string;
-  postcode: string;
-  plusCode: string;
+  postcode?: string;
+  plusCode?: string;
   localityInfo: {
     administrative: LocalityInfoEntry[];
     informative: LocalityInfoEntry[];
   };
+  fips?: string;
+  csdCode?: string;
 }
 
 export interface UseGeoLocationOptions {
@@ -56,11 +59,8 @@ export interface UseGeoLocationReturn {
 // ── Standalone function ────────────────────────────────────────────────────
 
 /**
- * Reverse-geocode coordinates (or fall back to IP geolocation if none provided).
- *
- * @param coords  Optional `{ latitude, longitude }`.
- * @param language  Optional locality language code.
- * @returns LocationData from the BigDataCloud API.
+ * Internal: Reverse-geocode coordinates (or fall back to IP geolocation if none provided).
+ * Not exported — this library only resolves the device's real-time location per fair-use policy.
  */
 async function reverseGeocode(
   coords?: { latitude: number; longitude: number },
@@ -81,7 +81,20 @@ async function reverseGeocode(
   const res = await fetch(url);
 
   if (!res.ok) {
-    throw new Error(`Reverse geocode request failed: ${res.status} ${res.statusText}`);
+    if (res.status === 402) {
+      throw new Error('API access blocked: Fair-use policy violation detected. This library must only resolve the device\'s real-time GPS location. See https://www.bigdatacloud.com/docs/article/fair-use-policy-for-free-client-side-apis');
+    }
+    
+    let errorMsg = `Reverse geocode request failed: ${res.status} ${res.statusText}`;
+    try {
+      const errorBody = await res.json();
+      if (errorBody.description) {
+        errorMsg += ` - ${errorBody.description}`;
+      }
+    } catch {
+      // Ignore JSON parse errors
+    }
+    throw new Error(errorMsg);
   }
 
   return res.json() as Promise<LocationData>;
@@ -103,18 +116,28 @@ export function useGeoLocation(options: UseGeoLocationOptions = {}): UseGeoLocat
   const error = ref<string | null>(null);
   const source = ref<'gps' | 'ip' | null>(null);
 
+  let abortController: AbortController | null = null;
+  let isActive = true;
+
   async function fetchLocation(coords?: { latitude: number; longitude: number }) {
+    if (!isActive) return;
+    
     loading.value = true;
     error.value = null;
 
     try {
       const result = await reverseGeocode(coords, language);
+      if (!isActive) return;
+      
       data.value = result;
-      source.value = result.lookupSource === 'ip address' ? 'ip' : 'gps';
+      source.value = result.lookupSource === 'ip geolocation' ? 'ip' : 'gps';
     } catch (err) {
+      if (!isActive) return;
       error.value = err instanceof Error ? err.message : 'Unknown error';
     } finally {
-      loading.value = false;
+      if (isActive) {
+        loading.value = false;
+      }
     }
   }
 
@@ -125,15 +148,36 @@ export function useGeoLocation(options: UseGeoLocationOptions = {}): UseGeoLocat
         return;
       }
 
-      navigator.geolocation.getCurrentPosition(resolve, reject, {
+      abortController = new AbortController();
+      let resolved = false;
+
+      const handleSuccess = (position: GeolocationPosition) => {
+        resolved = true;
+        resolve(position);
+      };
+
+      const handleError = (err: GeolocationPositionError) => {
+        resolved = true;
+        reject(err);
+      };
+
+      navigator.geolocation.getCurrentPosition(handleSuccess, handleError, {
         enableHighAccuracy: true,
         timeout,
         maximumAge: 0,
+      });
+
+      abortController.signal.addEventListener('abort', () => {
+        if (!resolved) {
+          reject(new Error('Geolocation request aborted'));
+        }
       });
     });
   }
 
   async function refresh() {
+    if (!isActive) return;
+    
     loading.value = true;
     error.value = null;
 
@@ -152,6 +196,14 @@ export function useGeoLocation(options: UseGeoLocationOptions = {}): UseGeoLocat
   onMounted(() => {
     if (!manual) {
       refresh();
+    }
+  });
+
+  onUnmounted(() => {
+    isActive = false;
+    if (abortController) {
+      abortController.abort();
+      abortController = null;
     }
   });
 
